@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Kevin zijn 3D producten</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .admin-page { padding: 40px 20px; max-width: 1200px; margin: 0 auto; }
+        .admin-panel { background: linear-gradient(135deg, #1a1a1a, #2a2a2a); border: 1px solid #8a2be2; border-radius: 20px; padding: 24px; box-shadow: 0 10px 35px rgba(0,0,0,0.25); }
+        .admin-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .admin-table th, .admin-table td { border: 1px solid #444; padding: 10px; text-align: left; }
+        .admin-table th { background: #2a2a2a; }
+        .status-pill { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #8a2be2; font-size: 12px; }
+        .action-btn { padding: 6px 10px; margin-right: 6px; border: none; border-radius: 6px; cursor: pointer; color: white; }
+        .update-btn { background: #8a2be2; }
+        .delete-btn { background: #c0392b; }
+        select { padding: 8px; border-radius: 8px; background: #111; color: white; border: 1px solid #555; }
+        .admin-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .logout-btn { background: #444; padding: 10px 14px; border: none; border-radius: 8px; color: white; cursor: pointer; }
+        .user-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 16px; }
+        .user-form input, .user-form select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #555; background: #111; color: white; }
+        .user-form button { padding: 10px 14px; border: none; border-radius: 8px; background: #8a2be2; color: white; cursor: pointer; }
+        .user-list { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">Kevin zijn 3D producten Admin</div>
+        <nav>
+            <a href="index.html">Website</a>
+            <a href="order-status.html">Orderstatus</a>
+            <a href="admin.html">Admin</a>
+        </nav>
+    </header>
+
+    <main class="admin-page">
+        <div class="admin-panel">
+            <div class="admin-toolbar">
+                <div>
+                    <h1>Bestellingen beheren</h1>
+                    <p>Bekijk alle ontvangen orders, pas de status aan en verwijder ze indien nodig.</p>
+                </div>
+                <button class="logout-btn" onclick="logoutAdmin()">Uitloggen</button>
+            </div>
+            <div id="owner-tools" style="display:none; margin-top: 20px;">
+                <h3>Nieuwe beheerder toevoegen</h3>
+                <form id="create-user-form" class="user-form">
+                    <input type="email" id="new-user-email" placeholder="E-mailadres" required>
+                    <input type="password" id="new-user-password" placeholder="Wachtwoord" required>
+                    <select id="new-user-role">
+                        <option value="admin">Admin</option>
+                        <option value="owner">Owner</option>
+                    </select>
+                    <button type="submit">Toevoegen</button>
+                </form>
+                <div id="user-create-message" style="margin-top: 10px;"></div>
+                <div class="user-list">
+                    <h3>Beheerders</h3>
+                    <table class="admin-table" id="users-table">
+                        <thead>
+                            <tr><th>E-mail</th><th>Rol</th><th>Aangemaakt</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <table class="admin-table" id="orders-table">
+                <thead>
+                    <tr>
+                        <th>Bestelnummer</th>
+                        <th>Klant</th>
+                        <th>E-mail</th>
+                        <th>Betaalwijze</th>
+                        <th>Totaal</th>
+                        <th>Status</th>
+                        <th>Acties</th>
+                        <th>Datum</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        function requireAdmin() {
+            const token = localStorage.getItem('dutch3d_admin_token');
+            if (!token) {
+                window.location.href = 'admin-login.html';
+            }
+            return token;
+        }
+
+        function logoutAdmin() {
+            localStorage.removeItem('dutch3d_admin_token');
+            localStorage.removeItem('dutch3d_admin_email');
+            localStorage.removeItem('dutch3d_admin_role');
+            window.location.href = 'admin-login.html';
+        }
+
+        async function loadUsers() {
+            const token = requireAdmin();
+            const response = await fetch(`/api/admin/users?adminToken=${token}`);
+            const users = await response.json();
+            const tbody = document.querySelector('#users-table tbody');
+            tbody.innerHTML = users.map(user => `
+                <tr>
+                    <td>${user.email}</td>
+                    <td>${user.role}</td>
+                    <td>${user.createdAt}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function createUser(event) {
+            event.preventDefault();
+            const token = requireAdmin();
+            const email = document.getElementById('new-user-email').value.trim();
+            const password = document.getElementById('new-user-password').value;
+            const role = document.getElementById('new-user-role').value;
+            const message = document.getElementById('user-create-message');
+            const response = await fetch(`/api/admin/users/create?adminToken=${token}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password, role })
+            });
+            const data = await response.json();
+            message.textContent = data.success ? `Beheerder ${email} toegevoegd.` : (data.error || 'Kon beheerder niet toevoegen.');
+            if (data.success) {
+                document.getElementById('create-user-form').reset();
+                loadUsers();
+            }
+        }
+
+        async function loadOrders() {
+            const token = requireAdmin();
+            const response = await fetch(`/api/orders?adminToken=${token}`);
+            const orders = await response.json();
+            const tbody = document.querySelector('#orders-table tbody');
+            if (!Array.isArray(orders)) {
+                tbody.innerHTML = '<tr><td colspan="8">Kon bestellingen niet laden.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = orders.map(order => `
+                <tr>
+                    <td>${order.id}</td>
+                    <td>${order.customerName}</td>
+                    <td>${order.email}</td>
+                    <td>${order.paymentMethod}</td>
+                    <td>€${Number(order.total).toFixed(2).replace('.', ',')}</td>
+                    <td>
+                        <select data-id="${order.id}" data-status="${order.status}">
+                            <option value="new" ${order.status === 'new' ? 'selected' : ''}>new</option>
+                            <option value="paid" ${order.status === 'paid' ? 'selected' : ''}>paid</option>
+                            <option value="packed" ${order.status === 'packed' ? 'selected' : ''}>packed</option>
+                            <option value="shipped" ${order.status === 'shipped' ? 'selected' : ''}>shipped</option>
+                            <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>cancelled</option>
+                        </select>
+                    </td>
+                    <td>
+                        <button class="action-btn update-btn" data-action="update" data-id="${order.id}">Opslaan</button>
+                        <button class="action-btn delete-btn" data-action="delete" data-id="${order.id}">Verwijderen</button>
+                    </td>
+                    <td>${order.createdAt}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function updateOrderStatus(id, status) {
+            const token = requireAdmin();
+            await fetch(`/api/admin/orders/update?adminToken=${token}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, status })
+            });
+            loadOrders();
+        }
+
+        async function deleteOrder(id) {
+            const token = requireAdmin();
+            await fetch(`/api/admin/orders/delete?adminToken=${token}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            loadOrders();
+        }
+
+        document.getElementById('create-user-form').addEventListener('submit', createUser);
+
+        document.addEventListener('click', async (event) => {
+            const button = event.target.closest('button[data-action]');
+            if (!button) return;
+            const id = button.dataset.id;
+            if (button.dataset.action === 'update') {
+                const select = document.querySelector(`select[data-id="${id}"]`);
+                if (select) {
+                    await updateOrderStatus(id, select.value);
+                }
+            }
+            if (button.dataset.action === 'delete') {
+                if (confirm('Weet je zeker dat je deze order wilt verwijderen?')) {
+                    await deleteOrder(id);
+                }
+            }
+        });
+
+        async function initAdmin() {
+            const token = requireAdmin();
+            const response = await fetch(`/api/admin/users?adminToken=${token}`);
+            const users = await response.json();
+            if (Array.isArray(users)) {
+                const ownerTools = document.getElementById('owner-tools');
+                const currentEmail = localStorage.getItem('dutch3d_admin_email');
+                const isOwner = users.some(user => user.email === currentEmail && user.role === 'owner');
+                ownerTools.style.display = isOwner ? 'block' : 'none';
+            }
+            loadUsers();
+            loadOrders();
+        }
+
+        initAdmin();
+    </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Kevin zijn 3D producten</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/checkout.js"></script>
+    <script src="js/app.js"></script>
+</head>
+<body>
+    <header>
+        <div class="logo">Kevin zijn 3D producten</div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="shop.html">Shop</a>
+            <a href="cart.html" class="cart-link">Winkelwagen <span class="cart-count" data-cart-count>0</span></a>
+            <a href="order-status.html">Orderstatus</a>
+            <a href="contact.html">Contact</a>
+        </nav>
+    </header>
+
+    <section class="checkout-page">
+        <h1>Checkout</h1>
+        <div class="checkout-layout">
+            <div class="checkout-card">
+                <div id="order-message"></div>
+                <form id="checkout-form" class="checkout-form">
+                    <label>Naam<input type="text" name="name" required></label>
+                    <label>E-mail<input type="email" name="email" required></label>
+                    <label>Telefoon<input type="tel" name="phone" required></label>
+                    <label>Adres<textarea name="address" rows="4" required></textarea></label>
+                    <label>Betaalmethode
+                        <select id="payment-method" name="payment-method">
+                            <option value="bank">Bankoverschrijving</option>
+                            <option value="stripe">Stripe</option>
+                            <option value="paypal">PayPal</option>
+                        </select>
+                    </label>
+                    <label>Opmerking<textarea name="message" rows="3"></textarea></label>
+                    <button type="submit" class="checkout-btn">Bestelling plaatsen</button>
+                </form>
+            </div>
+            <aside class="checkout-card">
+                <h2>Bestellingsoverzicht</h2>
+                <div id="checkout-summary"></div>
+            </aside>
+        </div>
+    </section>
+</body>
+</html>

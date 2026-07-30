@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orderstatus - Kevin zijn 3D producten</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .status-page { max-width: 900px; margin: 40px auto; padding: 20px; }
+        .status-card { background: #1d1d1d; border: 1px solid #8a2be2; border-radius: 16px; padding: 24px; }
+        .status-box { display: inline-block; padding: 8px 12px; border-radius: 999px; background: #8a2be2; margin-top: 10px; }
+        .status-form { display: grid; gap: 12px; margin-top: 20px; }
+        .status-form input { padding: 10px; border-radius: 8px; border: 1px solid #555; background: #111; color: white; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">Kevin zijn 3D producten</div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="shop.html">Shop</a>
+            <a href="cart.html">Winkelwagen</a>
+            <a href="order-status.html">Orderstatus</a>
+            <a href="contact.html">Contact</a>
+            <a href="admin-login.html">Admin</a>
+        </nav>
+    </header>
+
+    <main class="status-page">
+        <div class="status-card">
+            <h1>Volg je bestelling</h1>
+            <p>Voer je bestelnummer en e-mailadres in om de status te bekijken.</p>
+            <form id="status-form" class="status-form">
+                <input type="text" id="order-id" placeholder="Bestelnummer" required>
+                <input type="email" id="customer-email" placeholder="E-mailadres" required>
+                <button type="submit" class="checkout-btn">Bekijk status</button>
+            </form>
+            <div id="status-result" style="margin-top: 20px;"></div>
+        </div>
+    </main>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialOrderId = urlParams.get('orderId');
+        if (initialOrderId) {
+            document.getElementById('order-id').value = initialOrderId;
+        }
+
+        document.getElementById('status-form').addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const orderId = document.getElementById('order-id').value.trim();
+            const email = document.getElementById('customer-email').value.trim();
+            const result = document.getElementById('status-result');
+            try {
+                const response = await fetch(`/api/order-status?orderId=${encodeURIComponent(orderId)}&email=${encodeURIComponent(email)}`);
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Niet gevonden');
+                result.innerHTML = `
+                    <h2>Bestelling ${data.id}</h2>
+                    <p><strong>Status:</strong> <span class="status-box">${data.status}</span></p>
+                    <p><strong>Betaalmethode:</strong> ${data.paymentMethod}</p>
+                    <p><strong>Totaal:</strong> €${Number(data.total).toFixed(2).replace('.', ',')}</p>
+                    <p><strong>Adres:</strong> ${data.address}</p>
+                `;
+            } catch (error) {
+                result.innerHTML = `<p style="color:#ff8a8a;">${error.message}</p>`;
+            }
+        });
+    </script>
+</body>
+</html>

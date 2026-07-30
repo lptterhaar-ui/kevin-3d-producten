@@ -1,0 +1,2 @@
+# No external Python dependencies required for this project
+# The backend uses only Python standard library modules.

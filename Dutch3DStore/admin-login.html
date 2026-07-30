@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin login - Kevin zijn 3D producten</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .login-page { max-width: 500px; margin: 60px auto; padding: 20px; }
+        .login-card { background: #1d1d1d; border: 1px solid #8a2be2; border-radius: 16px; padding: 24px; }
+        .login-card form { display: grid; gap: 12px; }
+        .login-card input { padding: 10px; border-radius: 8px; border: 1px solid #555; background: #111; color: white; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">Kevin zijn 3D producten Admin</div>
+        <nav>
+            <a href="index.html">Website</a>
+            <a href="admin-login.html">Login</a>
+        </nav>
+    </header>
+
+    <main class="login-page">
+        <div class="login-card">
+            <h1>Admin login</h1>
+            <p>Log in met een toegestane admin-e-mail en wachtwoord.</p>
+            <form id="admin-login-form">
+                <input type="email" id="admin-email" placeholder="Admin e-mail" required>
+                <input type="password" id="admin-password" placeholder="Wachtwoord" required>
+                <button type="submit" class="checkout-btn">Inloggen</button>
+            </form>
+            <div id="login-error" style="margin-top: 12px; color: #ff8a8a;"></div>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById('admin-login-form').addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const email = document.getElementById('admin-email').value.trim();
+            const password = document.getElementById('admin-password').value;
+            const errorEl = document.getElementById('login-error');
+            errorEl.textContent = '';
+
+            // Try real backend login first
+            try {
+                const response = await fetch('/api/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password }),
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data && data.success) {
+                        localStorage.setItem('dutch3d_admin_token', data.token);
+                        localStorage.setItem('dutch3d_admin_email', data.email);
+                        localStorage.setItem('dutch3d_admin_role', data.role || 'admin');
+                        window.location.href = 'admin.html';
+                        return;
+                    }
+                }
+            } catch (e) {
+                // network error / no backend — fall through to demo mode
+            }
+
+            // Demo fallback (only for static hosting / Netlify). INSECURE: only for demo sites.
+            const demoAccounts = {
+                'owner@dutch3dstore.nl': { password: 'owner123', role: 'owner' },
+                'admin@dutch3dstore.nl': { password: 'admin123', role: 'admin' },
+                'nieuwbeheerder@example.com': { password: 'wachtwoord123', role: 'admin' }
+            };
+            const acct = demoAccounts[email.toLowerCase()];
+            if (acct && acct.password === password) {
+                const token = 'local-' + Math.random().toString(36).slice(2);
+                localStorage.setItem('dutch3d_admin_token', token);
+                localStorage.setItem('dutch3d_admin_email', email.toLowerCase());
+                localStorage.setItem('dutch3d_admin_role', acct.role);
+                window.location.href = 'admin.html';
+                return;
+            }
+
+            errorEl.textContent = 'Inloggegevens niet geldig of backend niet beschikbaar.';
+        });
+    </script>
+</body>
+</html>
